@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PhotoPrivacy200KB — 纯本地离线照片去 GPS 定位 & 报名证件照精准压 200KB/100KB</title>
+<style>
+  :root{--bg:#F8FAFC;--card:#FFF;--ink:#0F172A;--sub:#475569;--line:#E2E8F0;--brand:#0F766E;--brand2:#115E59}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+  header{background:linear-gradient(135deg,#0F172A,#134E4A);color:#FFF;padding:28px 20px}
+  .wrap{max-width:960px;margin:0 auto}
+  h1{margin:0 0 6px;font-size:26px;font-weight:900}
+  .sub{margin:0;color:#CCFBF1;font-size:14.5px}
+  main{max-width:960px;margin:20px auto 48px;padding:0 16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 4px 18px rgba(15,23,42,.04)}
+  .drop{border:2px dashed #94A3B8;border-radius:14px;padding:34px 18px;text-align:center;cursor:pointer;background:#F8FAFC;transition:.15s}
+  .drop:hover{border-color:var(--brand);background:#F0FDFA}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+  @media(max-width:740px){.grid{grid-template-columns:1fr}}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+  .chip{border:1px solid #CBD5E1;background:#FFF;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer}
+  .chip:hover{border-color:var(--brand);color:var(--brand)}
+  .btn{display:inline-block;width:100%;text-align:center;background:var(--brand);color:#FFF;border:none;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:800;text-decoration:none;cursor:pointer}
+  .btn:hover{background:var(--brand2)}
+  .report{background:#ECFDF5;border:1px solid #6EE7B7;color:#065F46;padding:12px;border-radius:10px;font-size:13.5px;margin:14px 0}
+  footer{max-width:960px;margin:0 auto 36px;padding:0 16px;font-size:12.5px;color:var(--sub);text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>🔒 PhotoPrivacy200KB · 纯本地离线证件照压 KB & 去 GPS 定位</h1>
+    <p class="sub">单文件零依赖 · 断网可用 · 浏览器画布重绘清除常见 EXIF/GPS 拍摄定位 · 自动闭环压至 ≤200KB / ≤100KB</p>
+  </div>
+</header>
+<main>
+  <div class="card">
+    <div class="drop" id="drop" onclick="document.getElementById('f').click()">
+      <input type="file" id="f" accept="image/*" style="display:none" onchange="loadFile(this.files[0])" />
+      <div style="font-size:34px">🖼️</div>
+      <div style="font-weight:800;font-size:16px;margin-top:6px">点击选择照片，或直接将图片拖入此处</div>
+      <div style="font-size:13px;color:#64748B;margin-top:4px">支持 JPG / PNG / WebP · 100% 浏览器内存本地处理，图片绝不上传任何服务器</div>
+    </div>
+    <div id="work" style="display:none" class="grid">
+      <div style="background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:16px">
+        <div style="font-weight:800;margin-bottom:6px">一键快捷预设（自动闭环体积校验）</div>
+        <div class="chips">
+          <button class="chip" onclick="preset(1200,85,200)">考公/报名 ≤200KB</button>
+          <button class="chip" onclick="preset(900,80,100)">极限证件照 ≤100KB</button>
+          <button class="chip" onclick="preset(1600,85,0)">高清去 GPS 定位</button>
+        </div>
+        <div style="margin-bottom:10px">
+          <label style="font-size:13px;font-weight:700">最大边宽：<span id="lw">1200</span> px</label>
+          <input type="range" id="rw" min="300" max="2600" step="50" value="1200" style="width:100%" oninput="renderImg(0)" />
+        </div>
+        <div>
+          <label style="font-size:13px;font-weight:700">JPG 画质：<span id="lq">85</span>%</label>
+          <input type="range" id="rq" min="25" max="98" step="1" value="85" style="width:100%" oninput="renderImg(0)" />
+        </div>
+        <div id="rep" class="report"></div>
+        <a id="dl" class="btn" download="clean_photo.jpg">💾 下载无定位纯净版图片</a>
+      </div>
+      <div style="background:#0F172A;border-radius:12px;padding:14px;display:flex;align-items:center;justify-content:center;min-height:240px">
+        <img id="prev" style="max-width:100%;max-height:360px;border-radius:8px" alt="预览" />
+      </div>
+    </div>
+  </div>
+</main>
+<footer>MIT 开源单文件离线工具 · 零网络请求零上传 · 完整 8 合 1 离线办公工具包与 166 页纯国产 AI 办公红框手册说明见项目 README</footer>
+<script>
+let imgObj=null,origSize=0,origName='photo';
+const drop=document.getElementById('drop');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.style.borderColor='#0F766E';});
+drop.addEventListener('dragleave',()=>{drop.style.borderColor='#94A3B8';});
+drop.addEventListener('drop',e=>{e.preventDefault();drop.style.borderColor='#94A3B8';if(e.dataTransfer.files&&e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);});
+function loadFile(file){
+  if(!file)return;origSize=file.size;origName=(file.name||'photo').replace(/\.[^.]+$/,'');
+  const r=new FileReader();
+  r.onload=ev=>{const im=new Image();im.onload=()=>{imgObj=im;document.getElementById('work').style.display='grid';preset(1200,85,200);};im.src=ev.target.result;};
+  r.readAsDataURL(file);
+}
+function dataUrlBytes(u){const b=u.slice(u.indexOf(',')+1);const p=b.endsWith('==')?2:(b.endsWith('=')?1:0);return Math.floor(b.length*3/4)-p;}
+function enc(im,maxW,q){
+  let w=im.naturalWidth,h=im.naturalHeight;
+  if(w>maxW||h>maxW){if(w>=h){h=Math.max(1,Math.round(h*(maxW/w)));w=maxW;}else{w=Math.max(1,Math.round(w*(maxW/h)));h=maxW;}}
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const ctx=c.getContext('2d');ctx.fillStyle='#FFF';ctx.fillRect(0,0,w,h);ctx.drawImage(im,0,0,w,h);
+  const url=c.toDataURL('image/jpeg',q);return{url,bytes:dataUrlBytes(url),w,h,maxW,q};
+}
+function preset(w,q,kb){document.getElementById('rw').value=w;document.getElementById('rq').value=q;renderImg(kb);}
+function renderImg(targetKB){
+  if(!imgObj)return;
+  let w=parseInt(document.getElementById('rw').value,10),q=parseInt(document.getElementById('rq').value,10)/100;
+  let out=enc(imgObj,w,q);
+  if(targetKB>0){
+    const lim=targetKB*1024;let cw=w,cq=q;
+    for(let i=0;i<18&&out.bytes>lim;i++){
+      if(cq>0.34){cq=Math.max(0.30,Number((cq-0.08).toFixed(2)));}
+      else if(cw>240){cw=Math.max(240,Math.round(cw*0.82));cq=0.72;}
+      else break;
+      out=enc(imgObj,cw,cq);
+    }
+    document.getElementById('rw').value=Math.max(300,Math.min(2600,out.maxW));
+    document.getElementById('rq').value=Math.max(25,Math.min(98,Math.round(out.q*100)));
+  }
+  document.getElementById('lw').textContent=out.maxW;document.getElementById('lq').textContent=Math.round(out.q*100);
+  const okb=(origSize/1024).toFixed(1),nkb=(out.bytes/1024).toFixed(1);
+  document.getElementById('prev').src=out.url;
+  const dl=document.getElementById('dl');dl.href=out.url;dl.download=origName+'_clean.jpg';
+  const ok=targetKB===0||out.bytes<=targetKB*1024;
+  document.getElementById('rep').innerHTML=(ok?'✅ <b>已本地重绘导出（清除常见 EXIF/GPS 定位）</b>':'⚠️ <b>略高于目标体积，建议裁剪背景再压</b>')
+    +`<br/>原图 <b>${okb} KB</b> → 导出 <b>${nkb} KB</b>（${out.w}×${out.h} px）`;
+}
+</script>
+</body>
+</html>
