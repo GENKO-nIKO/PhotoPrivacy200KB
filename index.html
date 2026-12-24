@@ -3,115 +3,267 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>PhotoPrivacy200KB — 纯本地离线照片去 GPS 定位 & 报名证件照精准压 200KB/100KB</title>
+<link rel="icon" href="data:," />
+<title>PhotoPrivacy200KB — 开源照片本地压缩与 EXIF 清除工具</title>
 <style>
-  :root{--bg:#F8FAFC;--card:#FFF;--ink:#0F172A;--sub:#475569;--line:#E2E8F0;--brand:#0F766E;--brand2:#115E59}
+  :root{--bg:#FAFAFA;--card:#FFFFFF;--ink:#202124;--sub:#5F6368;--line:#DADCE0;--brand:#2563EB;--brand2:#1D4ED8;--ok:#126E4A;--okbg:#ECFDF5;--err:#B42318;--errbg:#FEF2F2}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
-  header{background:linear-gradient(135deg,#0F172A,#134E4A);color:#FFF;padding:28px 20px}
-  .wrap{max-width:960px;margin:0 auto}
-  h1{margin:0 0 6px;font-size:26px;font-weight:900}
-  .sub{margin:0;color:#CCFBF1;font-size:14.5px}
-  main{max-width:960px;margin:20px auto 48px;padding:0 16px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 4px 18px rgba(15,23,42,.04)}
-  .drop{border:2px dashed #94A3B8;border-radius:14px;padding:34px 18px;text-align:center;cursor:pointer;background:#F8FAFC;transition:.15s}
-  .drop:hover{border-color:var(--brand);background:#F0FDFA}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
-  @media(max-width:740px){.grid{grid-template-columns:1fr}}
+  html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6}
+  header{background:#FFF;border-bottom:1px solid var(--line);padding:18px 20px}
+  .wrap{max-width:960px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+  h1{margin:0;font-size:20px;font-weight:800;color:var(--ink)}
+  .sub{margin:2px 0 0;color:var(--sub);font-size:13px}
+  .tag{font-size:12px;font-weight:700;color:var(--ok);background:var(--okbg);border:1px solid #A7F3D0;border-radius:999px;padding:4px 10px}
+  main{max-width:960px;margin:20px auto 40px;padding:0 16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+  .drop{border:2px dashed #BDC1C6;border-radius:10px;padding:32px 18px;text-align:center;cursor:pointer;background:#F8F9FA}
+  .drop:hover{border-color:var(--brand);background:#EFF6FF}
+  .err{display:none;margin-bottom:14px;padding:10px 14px;border-radius:8px;background:var(--errbg);border:1px solid #FECACA;color:var(--err);font-size:13px;font-weight:600}
+  .err.show{display:block}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+  @media(max-width:740px){.grid{grid-template-columns:minmax(0,1fr)}}
   .chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
-  .chip{border:1px solid #CBD5E1;background:#FFF;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;cursor:pointer}
-  .chip:hover{border-color:var(--brand);color:var(--brand)}
-  .btn{display:inline-block;width:100%;text-align:center;background:var(--brand);color:#FFF;border:none;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:800;text-decoration:none;cursor:pointer}
+  .chip{min-height:44px;border:1px solid var(--line);background:#FFF;border-radius:8px;padding:0 14px;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}
+  .chip.active,.chip:hover{border-color:var(--brand);color:var(--brand);background:#EFF6FF}
+  .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;background:var(--brand);color:#FFF;border:none;border-radius:8px;font-size:14.5px;font-weight:700;text-decoration:none;cursor:pointer}
   .btn:hover{background:var(--brand2)}
-  .report{background:#ECFDF5;border:1px solid #6EE7B7;color:#065F46;padding:12px;border-radius:10px;font-size:13.5px;margin:14px 0}
-  footer{max-width:960px;margin:0 auto 36px;padding:0 16px;font-size:12.5px;color:var(--sub);text-align:center}
+  .btn.disabled{background:#CBD5E1;color:#475569;pointer-events:none;cursor:not-allowed}
+  .report{padding:12px;border-radius:8px;font-size:13px;margin:14px 0;border:1px solid var(--line);background:#F8F9FA}
+  .report.pass{background:var(--okbg);border-color:#A7F3D0;color:var(--ok)}
+  .report.fail{background:var(--errbg);border-color:#FECACA;color:var(--err)}
+  footer{max-width:960px;margin:0 auto 32px;padding:0 16px;font-size:12px;color:var(--sub);text-align:center}
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <h1>🔒 PhotoPrivacy200KB · 纯本地离线证件照压 KB & 去 GPS 定位</h1>
-    <p class="sub">单文件零依赖 · 断网可用 · 浏览器画布重绘清除常见 EXIF/GPS 拍摄定位 · 自动闭环压至 ≤200KB / ≤100KB</p>
+    <div>
+      <h1>PhotoPrivacy200KB</h1>
+      <p class="sub">MIT 开源单文件工具 · 浏览器本地重绘导出 JPG · 清除常见 EXIF/GPS 元数据并压至 ≤200KB / ≤100KB</p>
+    </div>
+    <span class="tag">纯本地运行 · 零上传</span>
   </div>
 </header>
 <main>
   <div class="card">
-    <div class="drop" id="drop" onclick="document.getElementById('f').click()">
-      <input type="file" id="f" accept="image/*" style="display:none" onchange="loadFile(this.files[0])" />
-      <div style="font-size:34px">🖼️</div>
-      <div style="font-weight:800;font-size:16px;margin-top:6px">点击选择照片，或直接将图片拖入此处</div>
-      <div style="font-size:13px;color:#64748B;margin-top:4px">支持 JPG / PNG / WebP · 100% 浏览器内存本地处理，图片绝不上传任何服务器</div>
+    <div id="errBox" class="err" role="alert"></div>
+    <div class="drop" id="drop" role="button" tabindex="0">
+      <input type="file" id="f" accept="image/*" style="display:none" />
+      <div style="font-weight:800;font-size:15.5px">点击选择本地照片，或将图片拖入此框</div>
+      <div style="font-size:13px;color:var(--sub);margin-top:4px">支持 JPG / PNG / WebP · 100% 在本机浏览器内存处理</div>
     </div>
     <div id="work" style="display:none" class="grid">
-      <div style="background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:16px">
-        <div style="font-weight:800;margin-bottom:6px">一键快捷预设（自动闭环体积校验）</div>
+      <div style="background:#F8F9FA;border:1px solid var(--line);border-radius:10px;padding:16px">
+        <div style="font-weight:800;font-size:13.5px;margin-bottom:6px">体积目标预设（按 1 KB = 1,000 B 严检）</div>
         <div class="chips">
-          <button class="chip" onclick="preset(1200,85,200)">考公/报名 ≤200KB</button>
-          <button class="chip" onclick="preset(900,80,100)">极限证件照 ≤100KB</button>
-          <button class="chip" onclick="preset(1600,85,0)">高清去 GPS 定位</button>
+          <button type="button" class="chip active" data-preset="200">≤200 KB</button>
+          <button type="button" class="chip" data-preset="100">≤100 KB</button>
+          <button type="button" class="chip" data-preset="0">仅去定位不限体积</button>
         </div>
         <div style="margin-bottom:10px">
-          <label style="font-size:13px;font-weight:700">最大边宽：<span id="lw">1200</span> px</label>
-          <input type="range" id="rw" min="300" max="2600" step="50" value="1200" style="width:100%" oninput="renderImg(0)" />
+          <label style="font-size:13px;font-weight:700" for="rw">最大边宽：<span id="lw">1200</span> px</label>
+          <input type="range" id="rw" min="300" max="2600" step="50" value="1200" style="width:100%" />
         </div>
         <div>
-          <label style="font-size:13px;font-weight:700">JPG 画质：<span id="lq">85</span>%</label>
-          <input type="range" id="rq" min="25" max="98" step="1" value="85" style="width:100%" oninput="renderImg(0)" />
+          <label style="font-size:13px;font-weight:700" for="rq">JPG 画质：<span id="lq">85</span>%</label>
+          <input type="range" id="rq" min="25" max="98" step="1" value="85" style="width:100%" />
         </div>
         <div id="rep" class="report"></div>
-        <a id="dl" class="btn" download="clean_photo.jpg">💾 下载无定位纯净版图片</a>
+        <a id="dl" class="btn disabled" aria-disabled="true" download="clean_photo.jpg">下载导出照片</a>
       </div>
-      <div style="background:#0F172A;border-radius:12px;padding:14px;display:flex;align-items:center;justify-content:center;min-height:240px">
-        <img id="prev" style="max-width:100%;max-height:360px;border-radius:8px" alt="预览" />
+      <div style="background:#1F2937;border-radius:10px;padding:14px;display:flex;align-items:center;justify-content:center;min-height:240px">
+        <img id="prev" style="max-width:100%;max-height:360px;border-radius:6px" alt="导出预览" />
       </div>
     </div>
   </div>
 </main>
-<footer>MIT 开源单文件离线工具 · 零网络请求零上传 · 完整 8 合 1 离线办公工具包与 166 页纯国产 AI 办公红框手册说明见项目 README</footer>
+<footer>MIT License · 零网络请求、断网可用 · 如需固定尺寸裁剪、头肩参考线与字节上下限检验请使用独立报名规格版</footer>
 <script>
-let imgObj=null,origSize=0,origName='photo';
-const drop=document.getElementById('drop');
-drop.addEventListener('dragover',e=>{e.preventDefault();drop.style.borderColor='#0F766E';});
-drop.addEventListener('dragleave',()=>{drop.style.borderColor='#94A3B8';});
-drop.addEventListener('drop',e=>{e.preventDefault();drop.style.borderColor='#94A3B8';if(e.dataTransfer.files&&e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);});
-function loadFile(file){
-  if(!file)return;origSize=file.size;origName=(file.name||'photo').replace(/\.[^.]+$/,'');
-  const r=new FileReader();
-  r.onload=ev=>{const im=new Image();im.onload=()=>{imgObj=im;document.getElementById('work').style.display='grid';preset(1200,85,200);};im.src=ev.target.result;};
-  r.readAsDataURL(file);
-}
-function dataUrlBytes(u){const b=u.slice(u.indexOf(',')+1);const p=b.endsWith('==')?2:(b.endsWith('=')?1:0);return Math.floor(b.length*3/4)-p;}
-function enc(im,maxW,q){
-  let w=im.naturalWidth,h=im.naturalHeight;
-  if(w>maxW||h>maxW){if(w>=h){h=Math.max(1,Math.round(h*(maxW/w)));w=maxW;}else{w=Math.max(1,Math.round(w*(maxW/h)));h=maxW;}}
-  const c=document.createElement('canvas');c.width=w;c.height=h;
-  const ctx=c.getContext('2d');ctx.fillStyle='#FFF';ctx.fillRect(0,0,w,h);ctx.drawImage(im,0,0,w,h);
-  const url=c.toDataURL('image/jpeg',q);return{url,bytes:dataUrlBytes(url),w,h,maxW,q};
-}
-function preset(w,q,kb){document.getElementById('rw').value=w;document.getElementById('rq').value=q;renderImg(kb);}
-function renderImg(targetKB){
-  if(!imgObj)return;
-  let w=parseInt(document.getElementById('rw').value,10),q=parseInt(document.getElementById('rq').value,10)/100;
-  let out=enc(imgObj,w,q);
-  if(targetKB>0){
-    const lim=targetKB*1024;let cw=w,cq=q;
-    for(let i=0;i<18&&out.bytes>lim;i++){
-      if(cq>0.34){cq=Math.max(0.30,Number((cq-0.08).toFixed(2)));}
-      else if(cw>240){cw=Math.max(240,Math.round(cw*0.82));cq=0.72;}
-      else break;
-      out=enc(imgObj,cw,cq);
-    }
-    document.getElementById('rw').value=Math.max(300,Math.min(2600,out.maxW));
-    document.getElementById('rq').value=Math.max(25,Math.min(98,Math.round(out.q*100)));
+(function(){
+  'use strict';
+  let activeTaskId = 0;
+  let currentTask = null;
+  let currentBlobUrl = null;
+  let activeTargetKB = 200;
+
+  const $ = id => document.getElementById(id);
+  const drop = $('drop');
+  const fInput = $('f');
+
+  function showErr(m){
+    const b = $('errBox');
+    b.textContent = m || '';
+    b.classList.toggle('show', Boolean(m));
   }
-  document.getElementById('lw').textContent=out.maxW;document.getElementById('lq').textContent=Math.round(out.q*100);
-  const okb=(origSize/1024).toFixed(1),nkb=(out.bytes/1024).toFixed(1);
-  document.getElementById('prev').src=out.url;
-  const dl=document.getElementById('dl');dl.href=out.url;dl.download=origName+'_clean.jpg';
-  const ok=targetKB===0||out.bytes<=targetKB*1024;
-  document.getElementById('rep').innerHTML=(ok?'✅ <b>已本地重绘导出（清除常见 EXIF/GPS 定位）</b>':'⚠️ <b>略高于目标体积，建议裁剪背景再压</b>')
-    +`<br/>原图 <b>${okb} KB</b> → 导出 <b>${nkb} KB</b>（${out.w}×${out.h} px）`;
-}
+  function clearDownload(){
+    if(currentBlobUrl){ URL.revokeObjectURL(currentBlobUrl); currentBlobUrl = null; }
+    const dl = $('dl');
+    dl.classList.add('disabled');
+    dl.setAttribute('aria-disabled','true');
+    dl.removeAttribute('href');
+    $('prev').removeAttribute('src');
+  }
+  function dataUrlToUint8(u){
+    if(!u || typeof u !== 'string' || !u.startsWith('data:image/jpeg;base64,')) return new Uint8Array(0);
+    const b = atob(u.slice(u.indexOf(',') + 1));
+    const arr = new Uint8Array(b.length);
+    for(let i=0;i<b.length;i++) arr[i] = b.charCodeAt(i);
+    return arr;
+  }
+  function isValidJpeg(u8){
+    if(!u8 || u8.length < 10 || u8[0] !== 0xFF || u8[1] !== 0xD8) return false;
+    for(let k=u8.length-2; k>=Math.max(2, u8.length-16); k--){
+      if(u8[k] === 0xFF && u8[k+1] === 0xD9) return true;
+    }
+    return false;
+  }
+  function hasExifMarker(u8){
+    if(!u8 || u8.length < 4 || u8[0] !== 0xFF || u8[1] !== 0xD8) return false;
+    let p = 2;
+    while(p + 4 <= u8.length && u8[p] === 0xFF){
+      const m = u8[p+1];
+      if(m === 0xDA || m === 0xD9) break;
+      const len = (u8[p+2] << 8) | u8[p+3];
+      if(len < 2 || p + 2 + len > u8.length) break;
+      if(m === 0xE1 && len >= 8 && u8[p+4]===0x45 && u8[p+5]===0x78 && u8[p+6]===0x69 && u8[p+7]===0x66) return true;
+      p += 2 + len;
+    }
+    return false;
+  }
+  function stripJpegMeta(u8){
+    // Strip WebKit/Safari synthetic APP1 EXIF, IPTC (0xED), and COM (0xFE) segments in pure JS
+    if(!u8 || u8.length < 4 || u8[0] !== 0xFF || u8[1] !== 0xD8) return u8;
+    const parts = [u8.subarray(0, 2)];
+    let p = 2;
+    while(p + 2 <= u8.length){
+      while(p < u8.length && u8[p] !== 0xFF) p++;
+      while(p + 1 < u8.length && u8[p + 1] === 0xFF) p++;
+      if(p + 1 >= u8.length) break;
+      const m = u8[p + 1];
+      if(m === 0xDA || m === 0xD9){
+        parts.push(u8.subarray(p));
+        let tot = 0; for(let i=0;i<parts.length;i++) tot += parts[i].length;
+        const out = new Uint8Array(tot);
+        let off = 0; for(let i=0;i<parts.length;i++){ out.set(parts[i], off); off += parts[i].length; }
+        return out;
+      }
+      if(p + 4 > u8.length) return u8;
+      const len = (u8[p + 2] << 8) | u8[p + 3];
+      if(len < 2 || p + 2 + len > u8.length) return u8;
+      if(m !== 0xE1 && m !== 0xED && m !== 0xFE) parts.push(u8.subarray(p, p + 2 + len));
+      p += 2 + len;
+    }
+    return u8;
+  }
+  function enc(im, maxW, q){
+    let w = im.naturalWidth, h = im.naturalHeight;
+    if(w > maxW || h > maxW){
+      if(w >= h){ h = Math.max(1, Math.round(h * (maxW / w))); w = maxW; }
+      else { w = Math.max(1, Math.round(w * (maxW / h))); h = maxW; }
+    }
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, w, h); ctx.drawImage(im, 0, 0, w, h);
+    const url = c.toDataURL('image/jpeg', q);
+    const bytes = stripJpegMeta(dataUrlToUint8(url));
+    return { url, bytes, w, h, maxW, q };
+  }
+  function renderImg(targetKB){
+    if(!currentTask) return;
+    const task = currentTask;
+    try{
+      let w = parseInt($('rw').value, 10), q = parseInt($('rq').value, 10) / 100;
+      let out = enc(task.img, w, q);
+      const lim = targetKB > 0 ? targetKB * 1000 : 0;
+      if(lim > 0 && out.bytes.length > lim){
+        let cw = w, cq = q;
+        for(let i=0;i<18 && out.bytes.length > lim;i++){
+          if(cq > 0.34) cq = Math.max(0.30, Number((cq - 0.08).toFixed(2)));
+          else if(cw > 240){ cw = Math.max(240, Math.round(cw * 0.82)); cq = 0.72; }
+          else break;
+          out = enc(task.img, cw, cq);
+        }
+        $('rw').value = Math.max(300, Math.min(2600, out.maxW));
+        $('rq').value = Math.max(25, Math.min(98, Math.round(out.q * 100)));
+      }
+      if(!currentTask || currentTask.id !== task.id) return;
+      $('lw').textContent = out.maxW;
+      $('lq').textContent = Math.round(out.q * 100);
+      const validJpg = isValidJpeg(out.bytes);
+      const exifLeft = hasExifMarker(out.bytes);
+      const ok = validJpg && out.bytes.length > 0 && (lim === 0 || out.bytes.length <= lim) && !exifLeft;
+      if(validJpg) $('prev').src = out.url; else $('prev').removeAttribute('src');
+      if(currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+      const dl = $('dl');
+      if(ok){
+        currentBlobUrl = URL.createObjectURL(new Blob([out.bytes], { type: 'image/jpeg' }));
+        dl.href = currentBlobUrl;
+        dl.download = task.origName + '_clean.jpg';
+        dl.classList.remove('disabled');
+        dl.setAttribute('aria-disabled', 'false');
+      } else {
+        currentBlobUrl = null;
+        dl.removeAttribute('href');
+        dl.classList.add('disabled');
+        dl.setAttribute('aria-disabled', 'true');
+      }
+      const rep = $('rep');
+      rep.className = 'report ' + (ok ? 'pass' : 'fail');
+      rep.textContent = ok
+        ? `已达标导出（已复检无 EXIF APP1）· 原图 ${(task.origSize/1000).toFixed(1)} KB → 导出 ${(out.bytes.length/1000).toFixed(2)} KB (${out.bytes.length} B · ${out.w}×${out.h} px)`
+        : (!validJpg ? '编码输出无效或为空，已禁用下载' : `未达标（当前 ${out.bytes.length} B 超出上限 ${lim} B），已禁用下载；请降低边宽或换图重试`);
+    } catch(err){
+      clearDownload();
+      showErr('编码异常，旧下载链接已清空：' + (err && err.message ? err.message : String(err)));
+    }
+  }
+  function loadFile(file){
+    showErr('');
+    if(!file) return;
+    // Invalidate in-flight tasks & clear previous download BEFORE checking empty/invalid file!
+    const tid = ++activeTaskId;
+    currentTask = null;
+    clearDownload();
+    if(file.size === 0){ $('work').style.display = 'none'; showErr('文件为空（0 字节），旧图已清空，请重新选择。'); return; }
+    const origSize = file.size;
+    const origName = (file.name || 'photo').replace(/\.[^.]+$/, '');
+    const r = new FileReader();
+    r.onerror = () => { if(tid !== activeTaskId) return; showErr('读取照片失败。'); };
+    r.onload = ev => {
+      if(tid !== activeTaskId) return;
+      const im = new Image();
+      im.onerror = () => { if(tid !== activeTaskId) return; showErr('照片文件损坏或格式不受支持。'); $('work').style.display = 'none'; };
+      im.onload = () => {
+        if(tid !== activeTaskId) return;
+        currentTask = { id: tid, img: im, origSize, origName };
+        $('work').style.display = 'grid';
+        $('rw').value = 1200; $('rq').value = 85;
+        renderImg(activeTargetKB);
+      };
+      im.src = ev.target.result;
+    };
+    r.readAsDataURL(file);
+  }
+
+  drop.addEventListener('click', () => { fInput.value = ''; fInput.click(); });
+  drop.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' '){ e.preventDefault(); fInput.value=''; fInput.click(); } });
+  fInput.addEventListener('change', e => { if(e.target.files && e.target.files[0]) loadFile(e.target.files[0]); });
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.style.borderColor='#2563EB'; });
+  drop.addEventListener('dragleave', () => { drop.style.borderColor='#BDC1C6'; });
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.style.borderColor='#BDC1C6'; if(e.dataTransfer.files && e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+
+  document.querySelectorAll('.chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeTargetKB = Number(btn.dataset.preset);
+      document.querySelectorAll('.chip').forEach(b => b.classList.toggle('active', b === btn));
+      if(activeTargetKB === 200){ $('rw').value = 1200; $('rq').value = 85; }
+      else if(activeTargetKB === 100){ $('rw').value = 900; $('rq').value = 80; }
+      else { $('rw').value = 1600; $('rq').value = 88; }
+      renderImg(activeTargetKB);
+    });
+  });
+  $('rw').addEventListener('input', () => renderImg(activeTargetKB));
+  $('rq').addEventListener('input', () => renderImg(activeTargetKB));
+})();
 </script>
 </body>
 </html>
